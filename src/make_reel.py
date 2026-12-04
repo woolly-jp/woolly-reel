@@ -52,8 +52,14 @@ def cover(img, zoom, h=H):
     return img.resize((W, h), Image.LANCZOS, box=(left, top, left + cw, top + ch))
 
 
+def one_line(text):
+    """改行やタブが混ざっていても1行にそろえる(AIの文章に改行が入ることがあるため)"""
+    return "".join(str(text or "").split()) if any(c in str(text or "") for c in "\r\n\t\v\f") else str(text or "")
+
+
 def spaced(draw, xy, text, fnt, fill, spacing=0, anchor_center=True):
     """字間をあけて文字を描く"""
+    text = one_line(text)
     widths = [draw.textlength(c, font=fnt) for c in text]
     total = sum(widths) + spacing * (len(text) - 1)
     x, y = xy
@@ -67,6 +73,7 @@ def spaced(draw, xy, text, fnt, fill, spacing=0, anchor_center=True):
 
 def fit_font(draw, text, path, size, max_width, spacing=0):
     """枠に収まるまで文字を小さくする"""
+    text = one_line(text)
     while size > 24:
         f = font(path, size)
         width = sum(draw.textlength(c, font=f) for c in text) + spacing * (len(text) - 1)
@@ -146,8 +153,11 @@ def text_style(layer, base, y0, y1):
 def clean_lines(v):
     """小さく添える文章(2〜3行)を、行のリストにそろえる"""
     if isinstance(v, str):
-        v = v.split("\n")
-    return [str(x).strip() for x in (v or []) if str(x).strip()][:3]
+        v = [v]
+    out = []
+    for x in v or []:  # 1つの行の中に改行があれば、そこで分ける
+        out += [y.strip() for y in str(x).splitlines() if y.strip()]
+    return out[:3]
 
 
 def ai_label(d):
